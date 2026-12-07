@@ -1,0 +1,6 @@
+{
+  "name": "Octa 808 SE AI",
+  "description": "Aplikasi mesin pencari dan asisten AI Octa 808 SE AI dengan kemampuan penulisan kode, pembuatan website, aplikasi Android, pengaturan, lisensi, dan dokumentasi hukum.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

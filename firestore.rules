@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidUserProfileCreate(userId) {
+      let data = incoming();
+      return data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && isValidNonEmptyString(data.displayName, 1, 120)
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserProfileUpdate(userId) {
+      let data = incoming();
+      return data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid == existing().uid
+        && data.uid == userId
+        && isValidNonEmptyString(data.displayName, 1, 120)
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.createdAt == existing().createdAt
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedNoteCreate(userId) {
+      let data = incoming();
+      return data.keys().hasOnly(['title', 'content', 'category', 'userId', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['title', 'content', 'category', 'userId', 'createdAt', 'updatedAt'])
+        && isValidNonEmptyString(data.title, 1, 120)
+        && isValidNonEmptyString(data.content, 1, 8000)
+        && isValidNonEmptyString(data.category, 1, 40)
+        && data.userId is string
+        && data.userId == userId
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedNoteUpdate(userId) {
+      let data = incoming();
+      return data.keys().hasOnly(['title', 'content', 'category', 'userId', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['title', 'content', 'category', 'userId', 'createdAt', 'updatedAt'])
+        && isValidNonEmptyString(data.title, 1, 120)
+        && isValidNonEmptyString(data.content, 1, 8000)
+        && isValidNonEmptyString(data.category, 1, 40)
+        && data.userId == existing().userId
+        && data.userId == userId
+        && data.createdAt == existing().createdAt
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatSessionCreate(userId) {
+      let data = incoming();
+      return data.keys().hasOnly(['title', 'capabilityMode', 'previewText', 'messageCount', 'userId', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['title', 'capabilityMode', 'previewText', 'messageCount', 'userId', 'createdAt', 'updatedAt'])
+        && isValidNonEmptyString(data.title, 1, 120)
+        && isValidNonEmptyString(data.capabilityMode, 1, 32)
+        && isValidNonEmptyString(data.previewText, 1, 16000)
+        && data.messageCount is int
+        && data.messageCount >= 1
+        && data.messageCount <= 500
+        && data.userId is string
+        && data.userId == userId
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatSessionUpdate(userId) {
+      let data = incoming();
+      return data.keys().hasOnly(['title', 'capabilityMode', 'previewText', 'messageCount', 'userId', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['title', 'capabilityMode', 'previewText', 'messageCount', 'userId', 'createdAt', 'updatedAt'])
+        && isValidNonEmptyString(data.title, 1, 120)
+        && isValidNonEmptyString(data.capabilityMode, 1, 32)
+        && isValidNonEmptyString(data.previewText, 1, 16000)
+        && data.messageCount is int
+        && data.messageCount >= 1
+        && data.messageCount <= 500
+        && data.userId == existing().userId
+        && data.userId == userId
+        && data.createdAt == existing().createdAt
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGameScoreCreate(userId) {
+      let data = incoming();
+      return data.keys().hasOnly(['score', 'level', 'durationSec', 'userId', 'createdAt'])
+        && data.keys().hasAll(['score', 'level', 'durationSec', 'userId', 'createdAt'])
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 1000000
+        && data.level is int
+        && data.level >= 1
+        && data.level <= 999
+        && data.durationSec is int
+        && data.durationSec >= 0
+        && data.durationSec <= 86400
+        && data.userId is string
+        && data.userId == userId
+        && isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfileCreate(userId);
+      allow update: if isOwner(userId) && isValidUserProfileUpdate(userId);
+      allow delete: if isOwner(userId);
+
+      match /savedNotes/{noteId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSavedNoteCreate(userId);
+        allow update: if isOwner(userId) && isValidSavedNoteUpdate(userId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /chatSessions/{sessionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidChatSessionCreate(userId);
+        allow update: if isOwner(userId) && isValidChatSessionUpdate(userId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /gameScores/{scoreId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidGameScoreCreate(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile synced to Firestore",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching document ID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "Optional user email" },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "SavedNote": {
+      "title": "SavedNote",
+      "description": "User-saved note, AI summary, translation, transcript, or decision item for Smart Search & Sort",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Note title (1-120 chars)" },
+        "content": { "type": "string", "description": "Note content (1-8000 chars)" },
+        "category": { "type": "string", "description": "Category label (1-40 chars)" },
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "category", "userId", "createdAt", "updatedAt"]
+    },
+    "ChatSessionSummary": {
+      "title": "ChatSessionSummary",
+      "description": "Saved cloud AI chat session snapshot",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Session title (1-120 chars)" },
+        "capabilityMode": { "type": "string", "description": "Active AI capability mode" },
+        "previewText": { "type": "string", "description": "Conversation transcript preview (1-16000 chars)" },
+        "messageCount": { "type": "integer", "description": "Number of turns in the saved session" },
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "capabilityMode", "previewText", "messageCount", "userId", "createdAt", "updatedAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Cloud-saved high score from the Octa Orbit Arcade 2D game",
+      "type": "object",
+      "properties": {
+        "score": { "type": "integer", "description": "Achieved score (0..1000000)" },
+        "level": { "type": "integer", "description": "Reached wave/level (1..999)" },
+        "durationSec": { "type": "integer", "description": "Session duration in seconds (0..86400)" },
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["score", "level", "durationSec", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document"
+    },
+    "/users/{userId}/savedNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/SavedNote" },
+      "description": "Owner-only saved notes and AI outputs for Smart Search & Decision Scoring"
+    },
+    "/users/{userId}/chatSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSessionSummary" },
+      "description": "Owner-only cloud-synced AI conversation sessions"
+    },
+    "/users/{userId}/gameScores/{scoreId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Owner-only 2D Arcade high score records"
+    }
+  }
+}
